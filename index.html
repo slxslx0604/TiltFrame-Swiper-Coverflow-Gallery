@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <title>摄影作品</title>
+  </head>
+  <body>
+    <!--
+      两种效果模式切换：
+      1. 变暗模式（默认）：直接保持当前 class
+      2. 模糊+变暗模式：给下方 section 添加 blur-mode class
+         即：<section class="hero-slider blur-mode">
+    -->
+    <section class="hero-slider">
+      <div class="swiper">
+        <div class="swiper-wrapper">
+          <div class="swiper-slide">
+            <img src="./hero-photo/油坊桥 缩.jpg" alt="油坊桥" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/总统府玉兰花.jpg" alt="总统府玉兰花" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/月食 缩略.jpg" alt="月食" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/小黄框 缩.jpg" alt="小黄框" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/玄武湖日落缩略.jpg" alt="玄武湖日落" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/_XJX7149 全景 - 副本 拷贝.jpg" alt="全景" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/梁州银杏.jpg" alt="梁州银杏" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/前湖晨雾1.jpg" alt="前湖晨雾" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/毗卢寺 缩.jpg" alt="毗卢寺" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/河西CBD.jpg" alt="河西CBD" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/SLX00710-已增强-降噪 全景.jpg" alt="全景" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/m45.jpg" alt="M45" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/_R3_1997-Pano 拷贝.jpg" alt="全景" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/_R3_2962.jpg" alt="摄影作品" />
+          </div>
+          <div class="swiper-slide">
+            <img src="./hero-photo/蓝调上海 缩.jpg" alt="蓝调上海" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script>
+      const isMobile = window.innerWidth < 768
+
+      // 更新每个 slide 的倾斜方向（通过 CSS 变量 --tilt-angle，避免 class 变更触发 Swiper 重新计算）
+      function updateSlideTilt(swiperInstance) {
+        const activeSlide = swiperInstance.slides[swiperInstance.activeIndex]
+        const activeIdx = parseInt(
+          activeSlide.dataset.swiperSlideIndex || swiperInstance.activeIndex
+        )
+        const totalSlides = [
+          ...new Set(
+            Array.from(swiperInstance.slides).map((s) =>
+              parseInt(s.dataset.swiperSlideIndex || 0)
+            )
+          ),
+        ].length
+
+        swiperInstance.slides.forEach((slide) => {
+          const idx = parseInt(slide.dataset.swiperSlideIndex || 0)
+          let diff = idx - activeIdx
+
+          // 处理 loop 循环首尾衔接
+          if (diff > totalSlides / 2) diff -= totalSlides
+          if (diff < -totalSlides / 2) diff += totalSlides
+
+          // active slide：--tilt-angle 设为 0（实际由 .swiper-slide-active img 的 CSS 覆盖）
+          if (slide === activeSlide) {
+            slide.style.setProperty('--tilt-angle', '0deg')
+            return
+          }
+
+          const angle = diff < 0 ? '30deg' : '-30deg'
+
+          // 如果值已经正确，跳过，避免不必要的样式计算
+          if (slide.style.getPropertyValue('--tilt-angle') === angle) {
+            return
+          }
+
+          slide.style.setProperty('--tilt-angle', angle)
+        })
+      }
+
+      const swiper = new Swiper('.swiper', {
+        effect: 'coverflow',
+        grabCursor: true,
+        centeredSlides: true,
+        slidesPerView: 'auto',
+        loop: true,
+        loopedSlides: 15,
+        speed: 1500,
+        longSwipes: true,
+        longSwipesRatio: 0.25,
+        threshold: 5,
+        touchRatio: 1.5,
+        autoplay: {
+          delay: 3500,
+          disableOnInteraction: false,
+          pauseOnMouseEnter: true,
+        },
+        slideToClickedSlide: true,
+        coverflowEffect: {
+          rotate: 0,
+          stretch: isMobile ? -80 : 200,
+          depth: isMobile ? 200 : 800,
+          modifier: 1,
+          slideShadows: false,
+        },
+        on: {
+          init: function () {
+            updateSlideTilt(this)
+          },
+          slideChangeTransitionStart: function () {
+            // 用 requestAnimationFrame 延迟到下一帧执行，避开 Swiper 的初始计算窗口
+            requestAnimationFrame(() => updateSlideTilt(this))
+          },
+          transitionEnd: function () {
+            updateSlideTilt(this)
+          },
+        },
+      })
+    </script>
+  </body>
+</html>
