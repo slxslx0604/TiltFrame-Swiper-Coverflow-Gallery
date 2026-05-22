@@ -72,24 +72,6 @@ body {
      ---------------------------------------- */
   border-radius: 8px;
 
-  /* ----------------------------------------
-     filter: brightness(0.35)
-     非焦点图片的亮度（变暗效果）
-
-     取值范围 0 ~ 1：
-     - 1 = 原亮度（不变暗）
-     - 0.5 = 变暗一半
-     - 0.35 = 较暗（当前值，突出中心图）
-     - 0 = 全黑
-
-     与下面的 .swiper-slide-active 配合：
-     中心图 brightness(1) = 原亮度，形成明暗对比
-     ---------------------------------------- */
-  filter: brightness(0.35);
-
-  /* 滤镜变化的过渡动画时长 */
-  transition: filter 0.4s ease;
-
   /* 去掉 overflow:hidden，避免 rotateY 旋转后的角被裁切 */
   overflow: visible;
 }
@@ -111,8 +93,9 @@ body {
   /* 禁止图片响应鼠标事件，让事件穿透到 slide */
   pointer-events: none;
 
-  /* 倾斜角度过渡，与 Swiper speed 同步 */
-  transition: transform 1.5s ease-out;
+  /* 视觉效果放在图片上，避免接管 Swiper slide 的 coverflow transform 过渡 */
+  filter: brightness(0.35);
+  transition: transform 1.5s ease-out, filter 0.4s ease;
   transform-origin: center center;
 }
 
@@ -125,6 +108,7 @@ body {
 
 /* 当前焦点图片：无倾斜，原始大小 */
 .swiper-slide-active img {
+  filter: brightness(1);
   transform: perspective(1000px) rotateY(0deg) scale(1);
 }
 
@@ -134,23 +118,17 @@ body {
 }
 
 /* ============================================
-   当前焦点图片 - 完全清晰
-   ============================================
-   .swiper-slide-active 是 Swiper 自动添加的 class
-   表示当前正中间激活的 slide */
-.swiper-slide-active {
-  filter: brightness(1);
-}
-
-/* ============================================
    非焦点图片悬停效果
    ============================================
    鼠标移到两侧非焦点图片上时：
    - 变亮到 75% 亮度
    - 显示 pointer 光标，提示可点击切换 */
 .swiper-slide:not(.swiper-slide-active):hover {
-  filter: brightness(0.75);
   cursor: pointer;
+}
+
+.swiper-slide:not(.swiper-slide-active):hover img {
+  filter: brightness(0.75);
 }
 
 /* ============================================ */
@@ -158,18 +136,18 @@ body {
 /* 给 section 添加 blur-mode class 即可启用 */
 /* ============================================ */
 
-.blur-mode .swiper-slide {
+.blur-mode .swiper-slide img {
   /* 在非焦点图片上叠加模糊效果 */
   /* blur(3px)：模糊半径 3px，可自行调整（如 2px / 5px） */
   filter: brightness(0.35) blur(3px);
 }
 
-.blur-mode .swiper-slide-active {
+.blur-mode .swiper-slide-active img {
   /* 中心图保持清晰，无模糊 */
   filter: brightness(1) blur(0);
 }
 
-.blur-mode .swiper-slide:not(.swiper-slide-active):hover {
+.blur-mode .swiper-slide:not(.swiper-slide-active):hover img {
   /* 悬停时变亮并移除模糊 */
   filter: brightness(0.75) blur(0);
 }
