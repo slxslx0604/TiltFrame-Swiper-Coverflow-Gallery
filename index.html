@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <!-- Swiper 已放到项目内，部署时不再依赖外部 CDN。 -->
+    <link rel="stylesheet" href="./vendor/swiper/swiper-bundle.min.css" />
     <link rel="stylesheet" href="./style.css" />
     <title>摄影作品</title>
   </head>
@@ -66,48 +67,67 @@
       </div>
     </section>
 
-    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script src="./vendor/swiper/swiper-bundle.min.js"></script>
     <script>
-      const isMobile = window.innerWidth < 768
+      // 常调参数集中在这里：改动后刷新页面即可看效果。
+      const sliderConfig = {
+        // 自动播放的停留时间。越大，每张主图停留越久。
+        autoplayDelay: 3500,
+        // 切换动画时长，同时同步给图片倾斜动画。
+        transitionDuration: 2000,
+        // 两侧图片向内倾斜的角度。0 表示图片正对屏幕。
+        sideTiltAngle: 30,
+        // Coverflow 横向排布。正值让两侧图更靠近主图，负值拉开重叠感。
+        desktopSideSpacing: 200,
+        mobileSideSpacing: -100,
+        // Coverflow Z 轴后退距离。越大，两侧图相对主图越靠后。
+        desktopSideDepth: 800,
+        mobileSideDepth: 200,
+        // 侧图越暗，主图越突出；悬停亮度只影响可点击的侧图。
+        sideBrightness: 0.35,
+        sideHoverBrightness: 0.75,
+        // 侧图在图片自身 transform 中的缩放比例。
+        sideScale: 0.9,
+        // true 会在页面首次打开时给整组图片一个轻微摆动入场。
+        introSwing: true,
+        introSwingDuration: 1100,
+        introSwingAngle: 2.5,
+        // 拖拽手感参数：threshold 降低更容易拖动，touchRatio 增大更跟手。
+        dragThreshold: 5,
+        touchRatio: 1.5,
+        longSwipeRatio: 0.25,
+      }
 
-      // 更新每个 slide 的倾斜方向（通过 CSS 变量 --tilt-angle，避免 class 变更触发 Swiper 重新计算）
+      const sliderRoot = document.querySelector('.hero-slider')
+      const isMobile = window.matchMedia('(max-width: 768px)').matches
+
+      function applySliderVariables() {
+        sliderRoot.style.setProperty('--slide-transition-duration', `${sliderConfig.transitionDuration}ms`)
+        sliderRoot.style.setProperty('--side-brightness', sliderConfig.sideBrightness)
+        sliderRoot.style.setProperty('--side-hover-brightness', sliderConfig.sideHoverBrightness)
+        sliderRoot.style.setProperty('--side-scale', sliderConfig.sideScale)
+        sliderRoot.style.setProperty('--intro-swing-duration', `${sliderConfig.introSwingDuration}ms`)
+        sliderRoot.style.setProperty('--intro-swing-angle', `${sliderConfig.introSwingAngle}deg`)
+
+        if (sliderConfig.introSwing) {
+          sliderRoot.classList.add('intro-swing')
+        }
+      }
+
+      // Swiper 管 slide 的位移和深度；图片自身的 rotateY 只负责固定倾斜方向。
       function updateSlideTilt(swiperInstance) {
         const activeSlide = swiperInstance.slides[swiperInstance.activeIndex]
-        const activeIdx = parseInt(
-          activeSlide.dataset.swiperSlideIndex || swiperInstance.activeIndex
-        )
-        const totalSlides = [
-          ...new Set(
-            Array.from(swiperInstance.slides).map((s) =>
-              parseInt(s.dataset.swiperSlideIndex || 0)
-            )
-          ),
-        ].length
+        if (!activeSlide) return
 
         swiperInstance.slides.forEach((slide) => {
-          const idx = parseInt(slide.dataset.swiperSlideIndex || 0)
-          let diff = idx - activeIdx
+          const diff = slide.swiperSlideOffset - activeSlide.swiperSlideOffset
+          const angle = diff < 0 ? sliderConfig.sideTiltAngle : -sliderConfig.sideTiltAngle
 
-          // 处理 loop 循环首尾衔接
-          if (diff > totalSlides / 2) diff -= totalSlides
-          if (diff < -totalSlides / 2) diff += totalSlides
-
-          // active slide：--tilt-angle 设为 0（实际由 .swiper-slide-active img 的 CSS 覆盖）
-          if (slide === activeSlide) {
-            slide.style.setProperty('--tilt-angle', '0deg')
-            return
-          }
-
-          const angle = diff < 0 ? '30deg' : '-30deg'
-
-          // 如果值已经正确，跳过，避免不必要的样式计算
-          if (slide.style.getPropertyValue('--tilt-angle') === angle) {
-            return
-          }
-
-          slide.style.setProperty('--tilt-angle', angle)
+          slide.style.setProperty('--tilt-angle', `${slide === activeSlide ? 0 : angle}deg`)
         })
       }
+
+      applySliderVariables()
 
       const swiper = new Swiper('.swiper', {
         effect: 'coverflow',
@@ -115,36 +135,28 @@
         centeredSlides: true,
         slidesPerView: 'auto',
         loop: true,
-        loopedSlides: 15,
-        speed: 1500,
+        speed: sliderConfig.transitionDuration,
         longSwipes: true,
-        longSwipesRatio: 0.25,
-        threshold: 5,
-        touchRatio: 1.5,
+        longSwipesRatio: sliderConfig.longSwipeRatio,
+        threshold: sliderConfig.dragThreshold,
+        touchRatio: sliderConfig.touchRatio,
         autoplay: {
-          delay: 3500,
+          delay: sliderConfig.autoplayDelay,
           disableOnInteraction: false,
           pauseOnMouseEnter: true,
         },
         slideToClickedSlide: true,
         coverflowEffect: {
+          // 额外 rotate 会让 Swiper 自己旋转 slide；固定左右倾斜由 CSS 单独控制。
           rotate: 0,
-          stretch: isMobile ? -80 : 200,
-          depth: isMobile ? 200 : 800,
+          stretch: isMobile ? sliderConfig.mobileSideSpacing : sliderConfig.desktopSideSpacing,
+          depth: isMobile ? sliderConfig.mobileSideDepth : sliderConfig.desktopSideDepth,
           modifier: 1,
           slideShadows: false,
         },
         on: {
-          init: function () {
-            updateSlideTilt(this)
-          },
-          slideChangeTransitionStart: function () {
-            // 用 requestAnimationFrame 延迟到下一帧执行，避开 Swiper 的初始计算窗口
-            requestAnimationFrame(() => updateSlideTilt(this))
-          },
-          transitionEnd: function () {
-            updateSlideTilt(this)
-          },
+          init: updateSlideTilt,
+          slideChangeTransitionStart: updateSlideTilt,
         },
       })
     </script>

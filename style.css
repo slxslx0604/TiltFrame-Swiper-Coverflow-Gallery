@@ -8,22 +8,28 @@ body {
   background: #0a0a0a;
 }
 
-/* ============================================
-   Hero 轮播区域
-   ============================================
-   这是整个轮播的最外层容器 */
+/*
+  CSS 可调参数：
+  - JS 的 sliderConfig 控制 Swiper 动画、自动播放、两侧间距和前后深度。
+  - 这里控制容器尺寸、图片尺寸、圆角、模糊和 CSS 视觉过渡。
+*/
 .hero-slider {
+  --slider-height: 50vh; /* 轮播区域高度，也会参与计算图片宽度。 */
+  --slide-min-width: 320px;
+  --slide-max-width: 52vw;
+  --slide-radius: 8px;
+  --swiper-padding-y: 20px; /* 图片旋转后上下被裁切时调大。 */
+  --side-blur: 3px; /* 只在 hero-slider 加 blur-mode 时生效。 */
+  --slide-transition-duration: 1500ms; /* 由 JS sliderConfig 同步覆盖。 */
+  --side-brightness: 0.35; /* 由 JS sliderConfig 同步覆盖。 */
+  --side-hover-brightness: 0.75; /* 由 JS sliderConfig 同步覆盖。 */
+  --side-scale: 0.9; /* 由 JS sliderConfig 同步覆盖。 */
+  --intro-swing-duration: 1100ms; /* 由 JS sliderConfig 同步覆盖。 */
+  --intro-swing-angle: 2.5deg; /* 由 JS sliderConfig 同步覆盖。 */
+
   position: relative;
   width: 100%;
-
-  /* ----------------------------------------
-     height: 50vh
-     轮播区域高度 = 视口高度的 50%
-     可自行调整，如 40vh / 60vh 等
-     注意：高度直接影响下方 slide 的宽度（16:9 比例）
-     ---------------------------------------- */
-  height: 50vh;
-
+  height: var(--slider-height);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -33,46 +39,15 @@ body {
 .swiper {
   width: 100%;
   height: 100%;
-
-  /* ----------------------------------------
-     padding: 20px 0
-     上下内边距，给 3D 倾斜的图片留出显示空间
-     如果图片顶部/底部被裁切，可增大此值
-     ---------------------------------------- */
-  padding: 20px 0;
+  padding: var(--swiper-padding-y) 0;
 }
 
-/* ============================================
-   Slide 基础样式 - 16:9 比例
-   ============================================ */
 .swiper-slide {
-  /* 默认倾斜角度（左侧），右侧由 JS 动态设置为 -30deg */
+  /* JS 会按主图左右位置更新符号，角度大小在 sliderConfig.sideTiltAngle。 */
   --tilt-angle: 30deg;
-
-  /* ----------------------------------------
-     width: clamp(最小值, 理想值, 最大值)
-     图片宽度限制在 320px ~ 52vw 之间
-
-     计算逻辑：
-     - 理想值 calc(50vh * 16 / 9) = 按 16:9 比例计算宽度
-     - 最小值 320px：再窄就不够看了
-     - 最大值 52vw：不超过视口宽度的 52%
-
-     调整建议：
-     - 想让中心图片更大 → 增大最大值（如 60vw）
-     - 想显示更多两侧图片 → 减小最大值（如 45vw）
-     ---------------------------------------- */
-  width: clamp(320px, calc(50vh * 16 / 9), 52vw);
-
+  width: clamp(var(--slide-min-width), calc(var(--slider-height) * 16 / 9), var(--slide-max-width));
   height: 100%;
-
-  /* ----------------------------------------
-     border-radius: 8px
-     图片圆角，设为 0 可得到直角
-     ---------------------------------------- */
-  border-radius: 8px;
-
-  /* 去掉 overflow:hidden，避免 rotateY 旋转后的角被裁切 */
+  border-radius: var(--slide-radius);
   overflow: visible;
 }
 
@@ -80,104 +55,82 @@ body {
   width: 100%;
   height: 100%;
 
-  /* ----------------------------------------
-     object-fit: cover
-     图片填充方式：保持比例裁剪填充
-     可选项：contain（完整显示，可能留黑边）
-     ---------------------------------------- */
+  /* 换成 contain 可完整显示图片，但比例不一致时会出现留空。 */
   object-fit: cover;
-
   display: block;
-  border-radius: 8px;
-
-  /* 禁止图片响应鼠标事件，让事件穿透到 slide */
+  border-radius: var(--slide-radius);
   pointer-events: none;
-
-  /* 视觉效果放在图片上，避免接管 Swiper slide 的 coverflow transform 过渡 */
-  filter: brightness(0.35);
-  transition: transform 1.5s ease-out, filter 0.4s ease;
+  filter: brightness(var(--side-brightness));
+  /*
+    Swiper 必须继续控制 .swiper-slide 的 transform 过渡。
+    图片自身的倾斜和滤镜过渡放在 img 上，避免自动播放再出现跳切。
+  */
+  transition: transform var(--slide-transition-duration) ease-out, filter 0.4s ease;
   transform-origin: center center;
 }
 
-/* ============================================
-   固定倾斜角度控制
-   ============================================
-   由 JS 动态添加 tilt-left / tilt-right 类名
-   无论 slide 距离中心多远，倾斜角度始终固定
-   perspective 必须直接写在 img 上才能穿透 Swiper 的内联 transform */
-
-/* 当前焦点图片：无倾斜，原始大小 */
 .swiper-slide-active img {
   filter: brightness(1);
   transform: perspective(1000px) rotateY(0deg) scale(1);
 }
 
-/* 非焦点图片：通过 CSS 变量控制倾斜角度 */
 .swiper-slide:not(.swiper-slide-active) img {
-  transform: perspective(1000px) rotateY(var(--tilt-angle, 30deg)) scale(0.9);
+  transform: perspective(1000px) rotateY(var(--tilt-angle, 30deg)) scale(var(--side-scale));
 }
 
-/* ============================================
-   非焦点图片悬停效果
-   ============================================
-   鼠标移到两侧非焦点图片上时：
-   - 变亮到 75% 亮度
-   - 显示 pointer 光标，提示可点击切换 */
 .swiper-slide:not(.swiper-slide-active):hover {
   cursor: pointer;
 }
 
 .swiper-slide:not(.swiper-slide-active):hover img {
-  filter: brightness(0.75);
+  filter: brightness(var(--side-hover-brightness));
 }
 
-/* ============================================ */
-/* 模式 B：模糊 + 变暗 */
-/* 给 section 添加 blur-mode class 即可启用 */
-/* ============================================ */
-
+/* 给 hero-slider 添加 blur-mode，可让两侧图额外模糊。 */
 .blur-mode .swiper-slide img {
-  /* 在非焦点图片上叠加模糊效果 */
-  /* blur(3px)：模糊半径 3px，可自行调整（如 2px / 5px） */
-  filter: brightness(0.35) blur(3px);
+  filter: brightness(var(--side-brightness)) blur(var(--side-blur));
 }
 
 .blur-mode .swiper-slide-active img {
-  /* 中心图保持清晰，无模糊 */
   filter: brightness(1) blur(0);
 }
 
 .blur-mode .swiper-slide:not(.swiper-slide-active):hover img {
-  /* 悬停时变亮并移除模糊 */
-  filter: brightness(0.75) blur(0);
+  filter: brightness(var(--side-hover-brightness)) blur(0);
 }
 
-/* ============================================ */
-/* 响应式适配：手机/平板（< 768px） */
-/* ============================================ */
+/* 可选的首次入场摆动，开关在 sliderConfig.introSwing。 */
+.intro-swing .swiper {
+  animation: intro-swing var(--intro-swing-duration) ease-out both;
+  transform-origin: center center;
+}
+
+@keyframes intro-swing {
+  0% {
+    transform: perspective(1400px) rotateY(calc(var(--intro-swing-angle) * -1));
+  }
+
+  55% {
+    transform: perspective(1400px) rotateY(var(--intro-swing-angle));
+  }
+
+  100% {
+    transform: perspective(1400px) rotateY(0deg);
+  }
+}
+
 @media (max-width: 768px) {
   .hero-slider {
-    /* 小屏幕降低高度，避免图片过大 */
-    height: 25vh;
-  }
-
-  .swiper-slide {
-    /* 移动端更小的宽度限制 */
-    width: clamp(180px, calc(25vh * 16 / 9), 65vw);
+    --slider-height: 25vh;
+    --slide-min-width: 180px;
+    --slide-max-width: 65vw;
   }
 }
 
-/* ============================================ */
-/* 响应式适配：大屏（≥ 1920px） */
-/* ============================================ */
 @media (min-width: 1920px) {
   .hero-slider {
-    /* 大屏可适当降低高度，让两侧显示更多图片 */
-    height: 45vh;
-  }
-
-  .swiper-slide {
-    /* 大屏更严格的宽度上限，确保两侧空间充足 */
-    width: clamp(400px, calc(45vh * 16 / 9), 40vw);
+    --slider-height: 45vh;
+    --slide-min-width: 400px;
+    --slide-max-width: 40vw;
   }
 }
